@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Espace client – NOVA STUDIO</title><meta name="robots" content="noindex">
+<style>
+:root{--bg:#0a0a0b;--s:#141416;--s2:#1c1c20;--t:#f4f4f5;--m:#a1a1aa;--l:#2a2a2f;--a:#a78bfa;--b:#38bdf8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(100% 60% at 50% 0,#1a1040 0,var(--bg) 60%) no-repeat,var(--bg);color:var(--t);font:16px/1.5 system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--l)}
+header a{color:var(--t);text-decoration:none;font-weight:700;letter-spacing:.04em}main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.6rem;margin:.2em 0 .6em;background:linear-gradient(120deg,#fff,#c4b5fd 60%,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent}h2{font-size:1.15rem;margin:1.2em 0 .5em}
+.card{background:var(--s);border:1px solid var(--l);border-radius:14px;padding:16px;margin:12px 0}.m{color:var(--m);font-size:.88rem}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--l);background:var(--bg);color:var(--t);font:inherit;font-size:16px;margin:4px 0 10px}
+button,.btn{background:var(--a);color:#0a0a0b;border:0;border-radius:10px;padding:11px 16px;font:600 .92rem inherit;font-family:inherit;cursor:pointer;text-decoration:none;display:inline-block}
+button.o{background:transparent;color:var(--t);border:1px solid var(--l)}button.o.on{border-color:var(--a);color:var(--a)}button:disabled{opacity:.5}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.tabs button{flex:none}
+.bar{height:8px;background:var(--s2);border-radius:99px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#7c5cff,var(--b))}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(167,139,250,.15);color:#ddd6fe;font-size:.8rem}
+.st{display:flex;gap:10px;align-items:center;padding:6px 0;color:var(--m)}.st b{width:14px;height:14px;border-radius:50%;border:2px solid var(--l);flex:none}.st.d{color:var(--t)}.st.d b{background:var(--a);border-color:var(--a)}.st.c{color:var(--t);font-weight:700}.st.c b{border-color:var(--b);box-shadow:0 0 10px var(--b)}
+.msg{padding:9px 12px;border-radius:12px;margin:6px 0;max-width:88%;white-space:pre-wrap;word-wrap:break-word}.msg.client{background:var(--a);color:#0a0a0b;margin-left:auto}.msg.admin{background:var(--s2)}
+.err{color:#fca5a5}.ok{color:#86efac}.row{display:flex;gap:8px;flex-wrap:wrap}.lg button{padding:6px 10px}
+</style></head><body>
+<header><a href="/">NOVA STUDIO</a><div class="row"><span class="lg row"><button class="o" data-l="0">FR</button><button class="o" data-l="1">EN</button></span><button class="o" id="out" hidden></button></div></header>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(function(){
+var sb=supabase.createClient("https://kmcqeinccjlebhyhzxqg.supabase.co","sb_publishable_wKfvIFJ8uKBtdEnPueGKNg_m7e3fNfi");
+var l=0;try{l=localStorage.getItem("nova-lang")==="en"?1:0}catch(e){}
+var T={title:["Espace client","Client area"],in:["Connexion","Log in"],up:["Créer un compte","Create account"],em:["E-mail","Email"],pw:["Mot de passe (8 caractères min.)","Password (min. 8 characters)"],nm:["Votre nom","Your name"],go:["Valider","Submit"],out:["Déconnexion","Log out"],
+chk:["Compte créé. Vérifiez votre e-mail pour confirmer, puis connectez-vous.","Account created. Check your email to confirm, then log in."],hi:["Bonjour","Hello"],none:["Aucun projet pour le moment. Votre projet apparaîtra ici après l’acceptation de votre devis.","No project yet. Your project will appear here once your quote is accepted."],
+back:["← Mes projets","← My projects"],next:["Prochaine étape","Next step"],
+tabs:{suivi:["Suivi","Progress"],versions:["Versions","Versions"],docs:["Documents","Documents"],pay:["Paiements","Payments"],msg:["Messages","Messages"],files:["Mes fichiers","My files"],help:["Assistance","Support"]},
+S:{demande_recue:["Demande reçue","Request received"],devis_envoye:["Devis envoyé","Quote sent"],projet_accepte:["Projet accepté","Project accepted"],acompte_recu:["Acompte reçu","Deposit received"],en_cours:["Création en cours","In progress"],en_attente_validation:["En attente de validation","Awaiting your approval"],modifications_demandees:["Modifications demandées","Changes requested"],termine:["Projet terminé","Project completed"],site_livre:["Site livré","Site delivered"]},
+vs:{a_valider:["À valider","To approve"],validee:["Validée","Approved"],modifs_demandees:["Modifications demandées","Changes requested"]},ps:{a_payer:["À payer","Due"],paye:["Payé","Paid"],rembourse:["Remboursé","Refunded"]},
+ver:["Version","Version"],see:["Voir la version","View version"],okv:["Valider cette version","Approve this version"],chg:["Demander des modifications","Request changes"],cm:["Commentaire (obligatoire pour les modifications)","Comment (required for changes)"],
+nov:["Aucune version à consulter pour le moment.","No version to review yet."],nod:["Aucun document pour le moment.","No document yet."],nop:["Aucun paiement enregistré.","No payment recorded."],open:["Ouvrir","Open"],sub:["Abonnements de maintenance","Maintenance subscriptions"],
+wm:["Votre message…","Your message…"],sd:["Envoyer","Send"],mod:["Demande de modification","Change request"],
+up2:["Déposez vos logos, photos et textes (10 Mo max par fichier).","Upload your logos, photos and texts (10 MB max per file)."],fl:["Choisir un fichier","Choose a file"],big:["Fichier trop lourd (10 Mo max).","File too large (10 MB max)."],
+hl:["Décrivez votre demande","Describe your request"],ty:{panne:["Signaler une panne","Report an outage"],modification:["Demander une modification","Request a change"],technique:["Problème technique","Technical issue"],urgente:["Intervention urgente","Urgent help"]},ts:{ouvert:["Ouvert","Open"],en_cours:["En cours","In progress"],resolu:["Résolu","Resolved"]},tk:["Vos demandes","Your requests"],ok:["Envoyé.","Sent."],er:["Une erreur est survenue. Réessayez.","Something went wrong. Please try again."]};
+var ORDER=["demande_recue","devis_envoye","projet_accepte","acompte_recu","en_cours","en_attente_validation","modifications_demandees","termine","site_livre"];
+var $=document.getElementById("app"),st={user:null,mode:"in",p:null,tab:"suivi"};
+function t(a){return a[l]}function e(tag,c,x){var n=document.createElement(tag);if(c)n.className=c;if(x!=null)n.textContent=x;return n}
+function add(p,ch){ch.forEach(function(c){if(c)p.appendChild(c)});return p}
+function inp(type,ph,ac){var i=e("input");i.type=type;i.placeholder=ph;if(ac)i.autocomplete=ac;return i}
+function fd(d){return new Date(d).toLocaleDateString(l?"en-GB":"fr-FR")}
+function msg(box,txt,cls){box.textContent=txt;box.className="m "+(cls||"")}
+async function boot(){var r=await sb.auth.getSession();st.user=r.data.session&&r.data.session.user;render()}
+sb.auth.onAuthStateChange(function(_e,s){var u=s&&s.user||null;if((u&&u.id)!==(st.user&&st.user.id)){st.user=u;st.p=null;render()}});
+document.querySelectorAll(".lg button").forEach(function(b){b.onclick=function(){l=+b.dataset.l;try{localStorage.setItem("nova-lang",l?"en":"fr")}catch(x){}render()}});
+document.getElementById("out").onclick=function(){sb.auth.signOut()};
+function render(){document.documentElement.lang=l?"en":"fr";var o=document.getElementById("out");o.hidden=!st.user;o.textContent=t(T.out);$.textContent="";
+document.querySelectorAll(".lg button").forEach(function(b){b.className="o"+(+b.dataset.l===l?" on":"")});
+if(!st.user)return authView();st.p?projView():listView()}
+function authView(){add($,[e("h1",null,t(T.title))]);var c=e("div","card"),tb=e("div","row");
+["in","up"].forEach(function(k){var b=e("button","o"+(st.mode===k?" on":""),t(T[k]));b.onclick=function(){st.mode=k;render()};tb.appendChild(b)});
+var nm=st.mode==="up"?inp("text",t(T.nm),"name"):null,em=inp("email",t(T.em),"email"),pw=inp("password",t(T.pw),st.mode==="up"?"new-password":"current-password"),m=e("p","m"),go=e("button",null,t(T.go));
+go.onclick=async function(){go.disabled=true;msg(m,"…");var r;
+if(st.mode==="up"){if(pw.value.length<8||!nm.value.trim()){msg(m,t(T.pw)+" / "+t(T.nm),"err");go.disabled=false;return}r=await sb.auth.signUp({email:em.value.trim(),password:pw.value,options:{data:{nom:nm.value.trim()}}});if(!r.error&&!r.data.session)msg(m,t(T.chk),"ok")}
+else r=await sb.auth.signInWithPassword({email:em.value.trim(),password:pw.value});
+if(r.error)msg(m,r.error.message,"err");go.disabled=false};
+add(c,[tb,e("div"),nm,em,pw,go,m]);c.firstChild.style.marginBottom="12px";$.appendChild(c)}
+async function listView(){var n=(st.user.user_metadata&&st.user.user_metadata.nom)||"";add($,[e("h1",null,t(T.hi)+(n?" "+n:""))]);var box=e("div");$.appendChild(box);
+var r=await sb.from("projets").select("*").order("created_at",{ascending:false});if(r.error){box.appendChild(e("p","err",t(T.er)));return}
+if(!r.data.length){box.appendChild(e("div","card m",t(T.none)));return}
+r.data.forEach(function(p){var c=e("div","card"),i=Math.max(0,ORDER.indexOf(p.statut));add(c,[e("b",null,p.titre),e("span","pill",t(T.S[p.statut]||[p.statut,p.statut]))]);c.firstChild.style.display="block";
+var bar=e("div","bar"),f=e("i");f.style.width=Math.round(i/8*100)+"%";bar.appendChild(f);c.appendChild(bar);if(p.prochaine_etape)c.appendChild(e("p","m",t(T.next)+" : "+p.prochaine_etape));
+var b=e("button",null,t(T.open));b.onclick=function(){st.p=p;st.tab="suivi";render()};c.appendChild(b);box.appendChild(c)})}
+function projView(){var p=st.p,b=e("button","o",t(T.back));b.onclick=function(){st.p=null;render()};add($,[b,e("h1",null,p.titre)]);
+var tb=e("div","tabs");Object.keys(T.tabs).forEach(function(k){var x=e("button","o"+(st.tab===k?" on":""),t(T.tabs[k]));x.onclick=function(){st.tab=k;render()};tb.appendChild(x)});$.appendChild(tb);
+var box=e("div");$.appendChild(box);({suivi:vSuivi,versions:vVersions,docs:vDocs,pay:vPay,msg:vMsg,files:vFiles,help:vHelp})[st.tab](box,p)}
+function vSuivi(box,p){var i=ORDER.indexOf(p.statut),c=e("div","card");ORDER.forEach(function(s,k){var r=e("div","st"+(k<i?" d":k===i?" c":""));add(r,[e("b"),e("span",null,t(T.S[s]))]);c.appendChild(r)});if(p.prochaine_etape)c.appendChild(e("p","m",t(T.next)+" : "+p.prochaine_etape));box.appendChild(c)}
+async function vVersions(box,p){var r=await sb.from("versions").select("*").eq("projet_id",p.id).order("numero",{ascending:false});if(r.error||!r.data.length){box.appendChild(e("p","m",r.error?t(T.er):t(T.nov)));return}
+r.data.forEach(function(v){var c=e("div","card");add(c,[e("b",null,t(T.ver)+" "+v.numero),e("span","pill",t(T.vs[v.statut]||[v.statut,v.statut]))]);c.firstChild.style.marginRight="8px";if(v.note)c.appendChild(e("p","m",v.note));
+if(v.lien){var a=e("a","btn",t(T.see));a.href=v.lien;a.target="_blank";a.rel="noopener";a.style.marginBottom="10px";c.appendChild(a)}
+if(v.commentaire_client)c.appendChild(e("p","m","“"+v.commentaire_client+"”"));
+if(v.statut==="a_valider"){var cm=e("textarea");cm.placeholder=t(T.cm);cm.rows=3;var m=e("p","m"),r2=e("div","row");
+[["validee",T.okv],["modifs_demandees",T.chg]].forEach(function(d,k){var x=e("button",k?"o":null,t(d[1]));x.onclick=async function(){if(d[0]==="modifs_demandees"&&!cm.value.trim()){msg(m,t(T.cm),"err");return}x.disabled=true;var z=await sb.rpc("decide_version",{p_id:v.id,p_decision:d[0],p_comment:cm.value.trim()});if(z.error){msg(m,t(T.er),"err");x.disabled=false;return}var q=await sb.from("projets").select("*").eq("id",p.id).single();if(q.data)st.p=q.data;render()};r2.appendChild(x)});add(c,[cm,r2,m])}
+box.appendChild(c)})}
+async function vDocs(box,p){var r=await sb.from("documents").select("*").eq("projet_id",p.id).order("created_at",{ascending:false});if(r.error||!r.data.length){box.appendChild(e("p","m",r.error?t(T.er):t(T.nod)));return}
+r.data.forEach(function(d){var c=e("div","card");add(c,[e("b",null,d.nom),e("p","m",d.type+" · "+fd(d.created_at))]);var b=e("button",null,t(T.open));b.onclick=async function(){var u=await sb.storage.from("documents").createSignedUrl(d.chemin,120);if(u.data)location.href=u.data.signedUrl};c.appendChild(b);box.appendChild(c)})}
+async function vPay(box,p){var r=await sb.from("paiements").select("*").eq("projet_id",p.id).order("created_at",{ascending:false}),a=await sb.from("abonnements").select("*").eq("projet_id",p.id);
+if(!(r.data||[]).length)box.appendChild(e("p","m",t(T.nop)));(r.data||[]).forEach(function(x){var c=e("div","card");add(c,[e("b",null,x.libelle),e("p","m",Number(x.montant).toLocaleString(l?"en-GB":"fr-FR")+" € · "+t(T.ps[x.statut]||[x.statut,x.statut])+(x.paid_at?" · "+fd(x.paid_at):""))]);box.appendChild(c)});
+if((a.data||[]).length){box.appendChild(e("h2",null,t(T.sub)));a.data.forEach(function(x){var c=e("div","card");add(c,[e("b",null,x.libelle),e("p","m",(x.montant!=null?Number(x.montant)+" € · ":"")+(x.periodicite||"")+" · "+(x.statut||""))]);box.appendChild(c)})}}
+async function vMsg(box,p){var r=await sb.from("messages").select("*").eq("projet_id",p.id).order("created_at");var w=e("div");(r.data||[]).forEach(function(m){var d=e("div","msg "+m.auteur,(m.type==="modification"?"["+t(T.mod)+"] ":"")+m.contenu);w.appendChild(d)});box.appendChild(w);
+var ta=e("textarea");ta.rows=3;ta.maxLength=2000;ta.placeholder=t(T.wm);var lb=e("label","m"),ck=e("input");ck.type="checkbox";ck.style.cssText="width:auto;margin:0 6px 0 0";add(lb,[ck,document.createTextNode(t(T.mod))]);var m=e("p","m"),b=e("button",null,t(T.sd));
+b.onclick=async function(){if(!ta.value.trim())return;b.disabled=true;var z=await sb.from("messages").insert({projet_id:p.id,auteur:"client",type:ck.checked?"modification":"message",contenu:ta.value.trim()});b.disabled=false;if(z.error)msg(m,t(T.er),"err");else render()};add(box,[ta,lb,e("div"),b,m])}
+async function vFiles(box,p){box.appendChild(e("p","m",t(T.up2)));var f=e("input");f.type="file";var m=e("p","m");f.onchange=async function(){var x=f.files[0];if(!x)return;if(x.size>10485760){msg(m,t(T.big),"err");return}msg(m,"…");
+var path=p.id+"/"+Date.now()+"-"+x.name.replace(/[^\w.\-]+/g,"_"),u=await sb.storage.from("depots").upload(path,x);if(u.error){msg(m,t(T.er),"err");return}var z=await sb.from("depots").insert({projet_id:p.id,nom:x.name.slice(0,200),chemin:path});if(z.error)msg(m,t(T.er),"err");else render()};add(box,[f,m]);
+var r=await sb.from("depots").select("*").eq("projet_id",p.id).order("created_at",{ascending:false});(r.data||[]).forEach(function(d){var c=e("div","card");add(c,[e("b",null,d.nom),e("p","m",fd(d.created_at))]);box.appendChild(c)})}
+async function vHelp(box,p){var sel=e("select");Object.keys(T.ty).forEach(function(k){var o=e("option",null,t(T.ty[k]));o.value=k;sel.appendChild(o)});var ta=e("textarea");ta.rows=4;ta.maxLength=2000;ta.placeholder=t(T.hl);var m=e("p","m"),b=e("button",null,t(T.sd));
+b.onclick=async function(){if(!ta.value.trim())return;b.disabled=true;var z=await sb.from("tickets").insert({projet_id:p.id,type:sel.value,description:ta.value.trim(),statut:"ouvert"});b.disabled=false;if(z.error)msg(m,t(T.er),"err");else render()};add(box,[sel,ta,b,m]);
+var r=await sb.from("tickets").select("*").eq("projet_id",p.id).order("created_at",{ascending:false});if((r.data||[]).length)box.appendChild(e("h2",null,t(T.tk)));(r.data||[]).forEach(function(x){var c=e("div","card");add(c,[e("b",null,t(T.ty[x.type])+" "),e("span","pill",t(T.ts[x.statut])),e("p","m",x.description)]);box.appendChild(c)})}
+boot();
+})();
+</script></body></html>
