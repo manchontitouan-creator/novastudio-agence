@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>NOVA STUDIO – Administration</title><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>:root{color-scheme:dark;--a:#a78bfa;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}*{box-sizing:border-box}
+body{margin:0;background:#0a0a0b;color:#f4f4f5;font:15px/1.55 system-ui,Arial,sans-serif}main{max-width:900px;margin:auto;padding:20px}h1{font-size:1.3rem;letter-spacing:.12em}h2{font-size:1.05rem;margin:22px 0 10px}
+.c{background:#141416;border:1px solid #2a2a2f;border-radius:14px;padding:16px;margin-bottom:12px}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}.k{font-size:1.8rem;font-weight:700}
+input,select,button,textarea{font:inherit;padding:11px 14px;border-radius:9px;border:1px solid #2a2a2f;background:#1c1c20;color:#f4f4f5}input,textarea{width:100%;margin-bottom:10px}button{cursor:pointer}.p{background:var(--a);color:#0a0a0b;border:0;font-weight:700}.on{background:var(--a);color:#0a0a0b;border:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.tabs{display:flex;gap:8px;margin:10px 0 16px}small{color:#a1a1aa}a{color:var(--a)}.e{color:#fca5a5}.st{display:flex;flex-wrap:wrap;gap:8px}.st span{padding:5px 12px;border-radius:99px;border:1px solid #2a2a2f;font-size:.8rem;color:#8a8a94}.st .on{background:var(--a);color:#0a0a0b}
+.m{padding:10px 14px;border-radius:12px;margin-bottom:8px;max-width:85%;background:#1c1c20}.m.me{margin-left:auto;background:#2a3170}.r{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #2a2a2f;padding:10px 0;flex-wrap:wrap}:focus-visible{outline:2px solid var(--a);outline-offset:2px}</style></head><body><main id="app"></main><script>const U="https://kmcqeinccjlebhyhzxqg.supabase.co",K="sb_publishable_wKfvIFJ8uKBtdEnPueGKNg_m7e3fNfi",ST=[["demande_recue","Demande reçue"],["devis_envoye","Devis envoyé"],["projet_accepte","Projet accepté"],["en_cours","En cours de création"],["en_attente_validation","En attente de validation"],["termine","Terminé"]];
+const $=i=>document.getElementById(i),fd=d=>new Date(d).toLocaleString("fr-FR");
+function el(t,p,x){const e=document.createElement(t);Object.assign(e,p||{});(x||[]).forEach(c=>e.append(c));return e}
+let T=sessionStorage.getItem("t"),L=[],PR=[],PJ=[],DC=[],MS=[],F="",M="",V="d";
+const H=()=>({apikey:K,Authorization:"Bearer "+T,"Content-Type":"application/json"}),PF=()=>Object.assign(H(),{Prefer:"return=minimal"});
+async function api(p,o){const r=await fetch(U+p,Object.assign({headers:H()},o||{}));if(r.status==401){out();throw new Error("401")}return r}
+async function login(){M="";const r=await fetch(U+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({email:$("em").value.trim(),password:$("pw").value})});
+if(!r.ok){M="Connexion refusée. Vérifiez e-mail et mot de passe.";draw();return}T=(await r.json()).access_token;sessionStorage.setItem("t",T);load()}
+async function load(){try{const rs=await Promise.all(["demandes?select=*&order=created_at.desc","profils?select=*","projets?select=*&order=created_at.desc","documents?select=*&order=created_at.desc","messages?select=*&order=created_at.asc"].map(q=>api("/rest/v1/"+q)));
+if(!rs[0].ok){M="Accès refusé : ce compte n’est pas administrateur.";L=[]}else{[L,PR,PJ,DC,MS]=await Promise.all(rs.map(r=>r.json()));M=""}}catch(e){if(e.message!="401")M="Chargement impossible."}draw()}
+function out(){T=null;sessionStorage.removeItem("t");draw()}
+async function act(p,o){try{const r=await api(p,o);if(!r.ok){M="Action impossible ("+r.status+").";draw();return false}await load();return true}catch(e){return false}}
+const setS=(id,s)=>act("/rest/v1/demandes?id=eq."+id,{method:"PATCH",headers:PF(),body:JSON.stringify({statut:s})});
+const pm=(id,b)=>act("/rest/v1/projets?id=eq."+id,{method:"PATCH",headers:PF(),body:JSON.stringify(b)});
+async function newP(){const c=$("cl").value,t=$("ti").value.trim();if(!c||!t){M="Choisissez un client et un titre.";draw();return}await act("/rest/v1/projets",{method:"POST",headers:PF(),body:JSON.stringify({client_id:c,titre:t,offre:$("of").value.trim()||null})})}
+async function up(pid){const f=$("fi"+pid).files[0];if(!f){M="Choisissez un fichier.";draw();return}const safe=f.name.replace(/[^a-zA-Z0-9._-]/g,"_"),path=pid+"/"+Date.now()+"-"+safe;
+try{const r=await fetch(U+"/storage/v1/object/documents/"+path,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+T,"Content-Type":f.type||"application/octet-stream"},body:f});if(!r.ok){M="Envoi du fichier impossible.";draw();return}
+await act("/rest/v1/documents",{method:"POST",headers:PF(),body:JSON.stringify({projet_id:pid,nom:f.name.slice(0,200),type:$("dt"+pid).value,chemin:path})})}catch(e){}}
+async function rep(pid){const c=$("rm"+pid).value.trim();if(!c)return;await act("/rest/v1/messages",{method:"POST",headers:PF(),body:JSON.stringify({projet_id:pid,auteur:"admin",type:"message",contenu:c})})}
+function draw(){const a=$("app");a.textContent="";
+if(!T){a.append(el("h1",{textContent:"NOVA STUDIO · ADMIN"}),el("div",{className:"c"},[el("input",{id:"em",type:"email",placeholder:"E-mail",autocomplete:"username"}),el("input",{id:"pw",type:"password",placeholder:"Mot de passe",autocomplete:"current-password"}),el("button",{className:"p",textContent:"Se connecter",onclick:login}),el("p",{className:"e",textContent:M})]));return}
+a.append(el("div",{className:"top"},[el("h1",{textContent:"ADMINISTRATION"}),el("button",{textContent:"Déconnexion",onclick:out})]),el("div",{className:"tabs"},[["d","Demandes"],["p","Projets clients"]].map(x=>el("button",{className:V==x[0]?"on":"",textContent:x[1],onclick:()=>{V=x[0];draw()}}))),el("p",{className:"e",textContent:M}));
+if(V=="d"){const n=s=>L.filter(d=>s.includes(d.statut)).length;
+a.append(el("div",{className:"g"},[["Demandes",L.length],["Nouvelles",n(["demande_recue"])],["En cours",n(["projet_accepte","en_cours","en_attente_validation"])],["Terminées",n(["termine"])]].map(x=>el("div",{className:"c"},[el("div",{className:"k",textContent:x[1]}),el("small",{textContent:x[0]})]))),
+el("select",{onchange:e=>{F=e.target.value;draw()}},[el("option",{value:"",textContent:"Tous les statuts"}),...ST.map(s=>el("option",{value:s[0],textContent:s[1],selected:F==s[0]}))]));
+L.filter(d=>!F||d.statut==F).forEach(d=>{const w=(d.telephone||"").replace(/\D/g,"");
+a.append(el("div",{className:"c"},[el("b",{textContent:d.nom}),el("small",{textContent:"  NS-"+d.id.slice(0,6).toUpperCase()+" · "+fd(d.created_at)}),el("br"),el("span",{textContent:[d.offre,d.secteur,d.type_site,d.budget].filter(Boolean).join(" · ")}),el("br"),el("small",{textContent:d.fonctionnalites?"Fonctionnalités : "+d.fonctionnalites:""}),d.description?el("p",{textContent:d.description}):el("br"),
+...(d.telephone?[el("a",{href:"tel:"+encodeURI(d.telephone),textContent:d.telephone}),document.createTextNode("  "),el("a",{href:"https://wa.me/"+w,target:"_blank",rel:"noopener",textContent:"WhatsApp"}),document.createTextNode("  ")]:[]),
+...(d.email?[el("a",{href:"mailto:"+encodeURI(d.email),textContent:d.email})]:[]),el("br"),
+el("select",{onchange:e=>setS(d.id,e.target.value)},ST.map(s=>el("option",{value:s[0],textContent:s[1],selected:s[0]==d.statut})))]))});
+if(!L.length)a.append(el("p",{textContent:"Aucune demande pour le moment."}));return}
+a.append(el("div",{className:"c"},[el("b",{textContent:"Nouveau projet"}),el("p",{textContent:"Créez d’abord le compte du client dans Supabase (Authentication, Users), puis choisissez-le ici."}),el("select",{id:"cl",style:"margin-bottom:10px;width:100%"},[el("option",{value:"",textContent:"Choisir un client"}),...PR.map(p=>el("option",{value:p.id,textContent:p.email||p.id}))]),el("input",{id:"ti",placeholder:"Titre du projet",maxLength:160}),el("input",{id:"of",placeholder:"Offre (facultatif)"}),el("button",{className:"p",textContent:"Créer le projet",onclick:newP})]));
+const em=id=>(PR.find(p=>p.id==id)||{}).email||"";
+PJ.forEach(p=>{const ds=DC.filter(d=>d.projet_id==p.id),ms=MS.filter(m=>m.projet_id==p.id);
+a.append(el("div",{className:"c"},[el("b",{textContent:p.titre}),el("small",{textContent:"  "+em(p.client_id)}),el("br"),
+el("select",{onchange:e=>pm(p.id,{statut:e.target.value})},ST.map(s=>el("option",{value:s[0],textContent:s[1],selected:s[0]==p.statut}))),
+el("input",{id:"ne"+p.id,value:p.prochaine_etape||"",placeholder:"Prochaine étape",maxLength:300,style:"margin-top:10px"}),el("button",{textContent:"Enregistrer l’étape",onclick:()=>pm(p.id,{prochaine_etape:$("ne"+p.id).value.trim()||null})}),
+el("h2",{textContent:"Documents"}),...ds.map(d=>el("div",{className:"r",textContent:d.nom+" ("+d.type+")"})),
+el("input",{id:"fi"+p.id,type:"file",style:"margin-top:8px"}),el("select",{id:"dt"+p.id},["devis","facture","autre"].map(t=>el("option",{value:t,textContent:t}))),el("button",{textContent:"Envoyer le document",onclick:()=>up(p.id)}),
+el("h2",{textContent:"Messages"}),...ms.map(m=>el("div",{className:"m"+(m.auteur=="admin"?" me":"")},[el("small",{textContent:(m.auteur=="admin"?"Vous":"Client")+(m.type=="modification"?" · modification":"")+" · "+fd(m.created_at)}),el("br"),document.createTextNode(m.contenu)])),
+el("textarea",{id:"rm"+p.id,rows:2,maxLength:2000,placeholder:"Répondre au client"}),el("button",{className:"p",textContent:"Répondre",onclick:()=>rep(p.id)})]))});
+if(!PJ.length)a.append(el("p",{textContent:"Aucun projet pour le moment."}))}
+T?load():draw();
+</script></body></html>
